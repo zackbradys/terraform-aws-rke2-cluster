@@ -1,0 +1,60 @@
+name: Release Workflow
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Confirm Workflow Dispatch"
+        required: true
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  release-workflow:
+    name: Release Job for Terraform Module
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Create Release for Terraform Module
+        uses: actions/github-script@v8
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const { execSync } = require("child_process");
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+
+            const tag = context.eventName === "workflow_dispatch"
+              ? execSync("git describe --tags --abbrev=0").toString().trim()
+              : process.env.GITHUB_REF_NAME;
+            const version = tag.replace(/^v/, "");
+
+            const notes = await github.rest.repos.generateReleaseNotes({
+              owner,
+              repo,
+              tag_name: tag
+            });
+
+            const registry = `https://registry.terraform.io/modules/${owner}/rke2-cluster/aws/${version}`;
+            const body = `${notes.data.body}\n\n**Terraform Registry**: ${registry}`;
+
+            await github.rest.repos.createRelease({
+              owner,
+              repo,
+              tag_name: tag,
+              name: tag,
+              body: body,
+              draft: false,
+              prerelease: false
+            });
