@@ -35,7 +35,7 @@ module "rke2-cluster" {
   access_key    = "ACCESS_KEY_HERE"
   secret_key    = "SECRET_KEY_HERE"
   key_pair_name = "AWS_KEY_PAIR_NAME"
-  ami_id        = "ami-0636d90d6337ae368"
+  ami_id        = "ami-0703bfb5ad27af657"
   domain        = "DOMAIN_NAME"
   prefix        = "rke2-cluster"
   token         = "RANDOM_TOKEN_HERE"
